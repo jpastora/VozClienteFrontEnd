@@ -1,0 +1,60 @@
+/* Buscador compacto: va en línea, junto al texto que pide elegir la empresa. */
+:host { display: inline-block; vertical-align: middle; }
+.vc-sel { width: 280px; }
+/* La etiqueta sigue ahí para lectores de pantalla, pero no se ve. */
+.vc-sel__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.vc-sel__combo { position: relative; }
+.vc-sel__input {
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 12px;
+  font: inherit;
+  font-size: var(--vc-text-sm);
+  color: var(--vc-code-black);
+  background: #fff;
+  border: 1px solid var(--vc-deep-circuit);
+  border-radius: var(--vc-radius);
+}
+.vc-sel__input:focus-visible { outline: none; box-shadow: var(--vc-focus); }
+.vc-sel__opciones {
+  position: absolute;
+  z-index: 30;
+  inset-inline: 0;
+  max-height: 15rem;
+  margin: var(--vc-space-1, 4px) 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  color: var(--vc-deep-circuit);
+  background: var(--vc-paper);
+  border: 1px solid var(--vc-concrete);
+  border-radius: var(--vc-radius);
+}
+.vc-sel__opciones li {
+  min-height: 36px;
+  font-size: var(--vc-text-sm);
+  display: flex;
+  align-items: center;
+  padding: 0 var(--vc-space-3);
+  cursor: pointer;
+}
+.vc-sel__opciones li.is-activa { background: var(--vc-concrete); }
+.vc-sel__opciones .vc-sel__sin-resultados { color: var(--vc-muted); cursor: default; }
+.vc-sel__reintento {
+  margin-top: var(--vc-space-2);
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--vc-deep-circuit);
+  text-decoration: underline;
+  font: inherit;
+  font-size: var(--vc-text-xs);
+  cursor: pointer;
+}
