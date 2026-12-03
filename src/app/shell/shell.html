@@ -70,10 +70,14 @@
     @if (requiereElegirEmpresa()) {
       <section class="vc-shell__sinempresa" role="status">
         <h1>Elige una empresa</h1>
-        <p>
-          Este módulo trabaja sobre los datos de una empresa. Elígela en el selector
-          «Empresa que atiendes» del menú lateral; con «Todas las empresas» solo se ven Panel global, Empresas,
-          Usuarios y Paquetes.
+        <p>Este módulo trabaja sobre los datos de una empresa.</p>
+        <div class="vc-shell__eleccion">
+          <span>Elígela aquí:</span>
+          <vc-selector-empresa />
+        </div>
+        <p class="vc-shell__nota">
+          También puedes usar el selector «Empresa que atiendes» del menú lateral. Con «Todas las empresas» solo se
+          ven Panel global, Empresas, Usuarios y Paquetes.
         </p>
       </section>
     } @else {
