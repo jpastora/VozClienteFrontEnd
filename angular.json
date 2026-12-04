@@ -103,7 +103,27 @@
           "defaultConfiguration": "development",
           "options": {
             "proxyConfig": "proxy.conf.json",
-            "allowedHosts": ["lushly-ranged-playful.ngrok-free.dev"]
+            "allowedHosts": [
+              "lushly-ranged-playful.ngrok-free.dev"
+            ]
+          }
+        },
+        "test": {
+          "builder": "@angular/build:karma",
+          "options": {
+            "tsConfig": "tsconfig.spec.json",
+            "inlineStyleLanguage": "css",
+            "karmaConfig": "karma.conf.js",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public"
+              }
+            ],
+            "styles": [
+              "src/styles/tokens.css",
+              "src/styles.css"
+            ]
           }
         }
       }

@@ -8,6 +8,7 @@ import { RUTAS } from '../core/rutas';
 import { RolInfo } from '../interfaces/usuario';
 import { SessionService } from '../services/session';
 import { LogoComponent } from '../shared/logo/logo.component';
+import { SelectorEmpresa } from '../shared/selector-empresa/selector-empresa';
 
 interface OpcionMenu {
   ruta: string;
@@ -36,7 +37,7 @@ const OPCIONES_MENU: OpcionMenu[] = [
 const RUTAS_SIN_EMPRESA: string[] = [RUTAS.panelGlobal, RUTAS.empresas, RUTAS.admin, RUTAS.paquetes, RUTAS.recargar];
 
 /** Texto de la opción que quita el filtro de empresa. */
-const TEXTO_TODAS = 'Todas las empresas (vista global)';
+const TEXTO_TODAS = 'Todas las empresas';
 
 /** Opción del buscador de empresas; `id` nulo es la vista global. */
 interface OpcionEmpresa {
@@ -60,7 +61,7 @@ const NOMBRES_ROL: Record<RolInfo, string> = {
  * menú lateral por perfil y cierre de sesión (HU-01).
  */
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, LogoComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, LogoComponent, SelectorEmpresa],
   selector: 'vc-shell',
   styleUrl: './shell.css',
   templateUrl: './shell.html',

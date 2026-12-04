@@ -95,6 +95,15 @@ nav a.is-active { background: var(--vc-deep-circuit); border-left-color: var(--v
 }
 .vc-shell__sinempresa { max-width: 56ch; }
 .vc-shell__sinempresa p { color: var(--vc-muted); }
+.vc-shell__eleccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vc-space-3);
+  margin: var(--vc-space-3) 0;
+}
+.vc-shell__eleccion > span { color: var(--vc-muted); }
+.vc-shell__sinempresa .vc-shell__nota { font-size: var(--vc-text-sm); }
 
 /* Buscador de empresas (autocompletar) */
 .vc-shell__combo { position: relative; }
