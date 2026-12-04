@@ -56,3 +56,78 @@ nav a.is-active { background: var(--vc-deep-circuit); border-left-color: var(--v
 
 .vc-shell__content { background: var(--vc-paper); min-width: 0; }
 .vc-shell__main { padding: var(--vc-space-4); }
+
+/* Modo soporte: empresa que atiende el administrador de la plataforma */
+.vc-shell__empresa {
+  margin-top: var(--vc-space-4);
+  padding: var(--vc-space-3);
+  border-top: 1px solid rgb(244 244 242 / 15%);
+}
+.vc-shell__empresa-label {
+  display: block;
+  margin-bottom: var(--vc-space-2);
+  font: 400 var(--vc-text-xs) var(--vc-font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vc-concrete);
+}
+.vc-shell__empresa-select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  font: inherit;
+  color: var(--vc-paper);
+  background: var(--vc-deep-circuit);
+  border: 1px solid var(--vc-paper);
+  border-radius: var(--vc-radius);
+}
+.vc-shell__empresa-select:focus-visible { outline: none; box-shadow: var(--vc-focus); }
+.vc-shell__empresa-reintento {
+  margin-top: var(--vc-space-2);
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--vc-paper);
+  text-decoration: underline;
+  font: inherit;
+  font-size: var(--vc-text-xs);
+  cursor: pointer;
+}
+.vc-shell__sinempresa { max-width: 56ch; }
+.vc-shell__sinempresa p { color: var(--vc-muted); }
+.vc-shell__eleccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vc-space-3);
+  margin: var(--vc-space-3) 0;
+}
+.vc-shell__eleccion > span { color: var(--vc-muted); }
+.vc-shell__sinempresa .vc-shell__nota { font-size: var(--vc-text-sm); }
+
+/* Buscador de empresas (autocompletar) */
+.vc-shell__combo { position: relative; }
+.vc-shell__opciones {
+  position: absolute;
+  z-index: 30;
+  inset-inline: 0;
+  max-height: 15rem;
+  margin: var(--vc-space-1, 4px) 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  color: var(--vc-deep-circuit);
+  background: var(--vc-paper);
+  border: 1px solid var(--vc-concrete);
+  border-radius: var(--vc-radius);
+}
+.vc-shell__opciones li {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--vc-space-3);
+  cursor: pointer;
+}
+.vc-shell__opciones li.is-activa { background: var(--vc-concrete); }
+.vc-shell__opciones li.is-elegida { font-weight: 700; }
+.vc-shell__opciones .vc-shell__sin-resultados { color: var(--vc-muted); cursor: default; }

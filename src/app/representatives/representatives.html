@@ -1,6 +1,12 @@
 <h1>Representantes</h1>
 <p class="vc-eyebrow">Equipo que atiende las entrevistas</p>
 
+@if (aviso(); as a) {
+  <p id="msgAvisoRepresentantes" class="vc-reps__nota" [class.vc-reps__nota--alerta]="a.tipo === 'alerta'" role="status">
+    {{ a.texto }}
+  </p>
+}
+
 <section class="vc-reps__filters" aria-label="Filtros">
   <vc-field
     class="vc-reps__search"
@@ -42,9 +48,28 @@
           <td>{{ r.ultimoIngresoEn ? (r.ultimoIngresoEn | date: 'dd/MM/yyyy HH:mm') : 'Aún no ingresa' }}</td>
           <td class="vc-reps__acciones">
             @if (r.estado !== 'INACTIVA') {
+              <div class="vc-reps__botones">
+              <vc-button variant="secondary" (click)="abrirEditar(r)">Editar</vc-button>
+              @if (!r.googleSub) {
+                <vc-button variant="secondary" [disabled]="reenviandoId() === r.id" (click)="reenviarContrasena(r)">
+                  {{ reenviandoId() === r.id ? 'Enviando…' : 'Reenviar contraseña' }}
+                </vc-button>
+              }
               <vc-button variant="danger" (click)="pedirDesactivar(r)">Desactivar</vc-button>
+              @if (puedeEliminar()) {
+                <vc-button variant="danger" (click)="pedirEliminar(r)">Eliminar</vc-button>
+              }
+              </div>
             } @else {
-              <span class="vc-reps__sin-accion">—</span>
+              <div class="vc-reps__botones">
+              <vc-button variant="secondary" (click)="abrirEditar(r)">Editar</vc-button>
+              <vc-button variant="secondary" [disabled]="activarId() === r.id" (click)="activar(r)">
+                {{ activarId() === r.id ? 'Reactivando…' : 'Reactivar' }}
+              </vc-button>
+              @if (puedeEliminar()) {
+                <vc-button variant="danger" (click)="pedirEliminar(r)">Eliminar</vc-button>
+              }
+              </div>
             }
           </td>
         </tr>
@@ -66,18 +91,31 @@
 <vc-dialog [open]="formAbierto()" title="Nuevo representante" (closed)="cerrarForm()">
   <form class="vc-reps__form" (submit)="$event.preventDefault(); guardar()" novalidate>
     <p class="vc-reps__nota">
-      Usa el correo de Google con el que el representante va a ingresar. La cuenta queda pendiente hasta su primer
-      ingreso.
+      La cuenta queda pendiente hasta su primer ingreso.
     </p>
     <vc-field controlId="txtNombreRepresentante" label="Nombre completo *" [(value)]="nombre" [error]="errorNombre()" />
     <vc-field
       controlId="txtCorreoRepresentante"
-      label="Correo de Google *"
+      label="Correo *"
       type="email"
       [value]="correo()"
       (valueChange)="cambiarCorreo($event)"
       [error]="errorCorreo()"
     />
+    <div class="vc-reps__metodo">
+      <label class="vc-reps__label" for="cmbMetodoAccesoRepresentante">Cómo ingresa *</label>
+      <select id="cmbMetodoAccesoRepresentante" class="vc-reps__select" (change)="elegirMetodo($event)">
+        <option value="contrasena" [selected]="metodoAcceso() === 'contrasena'">Contraseña temporal por correo</option>
+        <option value="google" [selected]="metodoAcceso() === 'google'">Con su cuenta de Google (sin contraseña)</option>
+      </select>
+      <p class="vc-reps__nota">
+        @if (metodoAcceso() === 'google') {
+          No se envía correo ni contraseña: entra con el botón de Google usando este correo.
+        } @else {
+          Se envía una contraseña temporal (vence en 7 días y hay que cambiarla al entrar).
+        }
+      </p>
+    </div>
     @if (errorGuardar()) {
       <p class="vc-reps__error" role="alert">{{ errorGuardar() }}</p>
     }
@@ -90,11 +128,40 @@
   </form>
 </vc-dialog>
 
+<vc-dialog [open]="porEditar() !== null" title="Editar representante" (closed)="cerrarEditar()">
+  <form class="vc-reps__form" (submit)="$event.preventDefault(); guardarEdicion()" novalidate>
+    <vc-field controlId="txtNombreEditarRepresentante" label="Nombre completo *" [(value)]="nombreEdit" [error]="errorNombreEdit()" />
+    <vc-field
+      controlId="txtCorreoEditarRepresentante"
+      label="Correo *"
+      type="email"
+      [value]="correoEdit()"
+      (valueChange)="cambiarCorreoEdit($event)"
+      [error]="errorCorreoEdit()"
+    />
+    @if (correoCambio() && porEditar()?.googleSub) {
+      <p class="vc-reps__nota vc-reps__nota--alerta" role="status">
+        Al cambiar el correo se desvincula la cuenta de Google actual. Tendrás que reenviar una contraseña temporal o
+        pedirle que ingrese con Google usando el correo nuevo.
+      </p>
+    }
+    @if (errorEditar()) {
+      <p class="vc-reps__error" role="alert">{{ errorEditar() }}</p>
+    }
+    <div class="vc-reps__botones">
+      <vc-button variant="secondary" (click)="cerrarEditar()">Cancelar</vc-button>
+      <vc-button id="btnGuardarEdicionRepresentante" type="submit" [disabled]="guardandoEdit()">
+        {{ guardandoEdit() ? 'Guardando…' : 'Guardar cambios' }}
+      </vc-button>
+    </div>
+  </form>
+</vc-dialog>
+
 <vc-dialog [open]="porDesactivar() !== null" title="Desactivar representante" (closed)="cancelarDesactivar()">
   @if (porDesactivar(); as r) {
     <p>
-      ¿Desactivar a «{{ r.nombreCompleto }}»? No podrá ingresar a la plataforma. Por ahora la reactivación no está
-      disponible desde esta pantalla.
+      ¿Desactivar a «{{ r.nombreCompleto }}»? No podrá ingresar a la plataforma. Podrás reactivarlo cuando quieras desde esta
+      pantalla.
     </p>
     @if (errorDesactivar()) {
       <p class="vc-reps__error" role="alert">{{ errorDesactivar() }}</p>
@@ -107,3 +174,12 @@
     </div>
   }
 </vc-dialog>
+<vc-confirmar-eliminar
+  [open]="porEliminar() !== null"
+  titulo="Eliminar representante"
+  [nombre]="porEliminar()?.nombreCompleto ?? ''"
+  [eliminando]="eliminando()"
+  [error]="errorEliminar()"
+  (confirmar)="confirmarEliminar()"
+  (cancelar)="cancelarEliminar()"
+/>

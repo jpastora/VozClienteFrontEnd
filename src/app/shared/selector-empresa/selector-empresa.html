@@ -1,0 +1,43 @@
+<div class="vc-sel">
+  <label class="vc-sel__label" for="cmbEmpresaVista">Empresa que atiendes</label>
+  <div class="vc-sel__combo">
+    <input
+      id="cmbEmpresaVista"
+      class="vc-sel__input"
+      type="text"
+      role="combobox"
+      autocomplete="off"
+      aria-autocomplete="list"
+      aria-controls="lstEmpresasVista"
+      placeholder="Buscar empresa…"
+      [attr.aria-expanded]="listaAbierta()"
+      [attr.aria-activedescendant]="listaAbierta() && opciones().length ? 'optEmpresaVista' + indiceActivo() : null"
+      [value]="texto()"
+      (focus)="abrir($event)"
+      (click)="abrir($event)"
+      (input)="escribir($event)"
+      (keydown)="teclado($event)"
+      (blur)="cerrar()"
+    />
+    @if (listaAbierta()) {
+      <ul id="lstEmpresasVista" class="vc-sel__opciones" role="listbox" aria-label="Empresas" (mousedown)="$event.preventDefault()">
+        @for (op of opciones(); track op.id; let i = $index) {
+          <li
+            [id]="'optEmpresaVista' + i"
+            role="option"
+            aria-selected="false"
+            [class.is-activa]="i === indiceActivo()"
+            (click)="elegir(op)"
+          >
+            {{ op.nombre }}
+          </li>
+        } @empty {
+          <li class="vc-sel__sin-resultados" role="presentation">Ninguna empresa coincide.</li>
+        }
+      </ul>
+    }
+  </div>
+  @if (errorEmpresas()) {
+    <button type="button" class="vc-sel__reintento" (click)="cargar()">No se pudo cargar. Reintentar</button>
+  }
+</div>

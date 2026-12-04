@@ -1,0 +1,125 @@
+<section class="vc-padm" aria-labelledby="ttlGestion">
+  <div class="vc-padm__encabezado">
+    <h2 id="ttlGestion">Gestionar paquetes</h2>
+    <vc-button id="btnNuevoPaquete" variant="accent" (click)="nuevo()">+ Nuevo paquete</vc-button>
+  </div>
+
+  @if (aviso()) {
+    <p class="vc-padm__aviso" role="status">✓ {{ aviso() }}</p>
+  }
+  @if (error()) {
+    <div class="vc-padm__error" role="alert">
+      {{ error() }}
+      <vc-button variant="secondary" (click)="cargar()">Reintentar</vc-button>
+    </div>
+  }
+
+  @if (cantidadInactivos() > 0) {
+    <label class="vc-padm__filtro">
+      <input id="chkMostrarInactivos" type="checkbox" [checked]="mostrarInactivos()" (change)="alternarInactivos($event)" />
+      Mostrar paquetes inactivos ({{ cantidadInactivos() }})
+    </label>
+  }
+
+  @if (cargando()) {
+    <p class="vc-padm__msg" role="status">Cargando paquetes…</p>
+  } @else {
+    <table class="vc-table">
+      <thead>
+        <tr><th>Nombre</th><th>Salas</th><th>Precio</th><th>Estado</th><th>Recomendado</th><th>Acciones</th></tr>
+      </thead>
+      <tbody>
+        @for (p of visibles(); track p.id) {
+          <tr>
+            <td>{{ p.nombre }}</td>
+            <td>{{ p.cantidadSalas }}</td>
+            <td>{{ p.precio | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+            <td>
+              <vc-badge [tone]="p.esActivo ? 'success' : 'neutral'">{{ p.esActivo ? 'Activo' : 'Inactivo' }}</vc-badge>
+            </td>
+            <td>
+              @if (p.esRecomendado) {
+                <vc-badge tone="brand">★ Recomendado</vc-badge>
+              } @else {
+                <span class="vc-padm__guion">—</span>
+              }
+            </td>
+            <td>
+              <div class="vc-padm__acciones">
+                <vc-button variant="secondary" [disabled]="ocupado() === p.id" (click)="editar(p)">Editar</vc-button>
+                @if (p.esActivo) {
+                  <vc-button variant="secondary" [disabled]="ocupado() === p.id" (click)="alternarRecomendado(p)">
+                    {{ p.esRecomendado ? 'Quitar recomendado' : 'Recomendar' }}
+                  </vc-button>
+                }
+                <vc-button variant="secondary" [disabled]="ocupado() === p.id" (click)="cambiarEstado(p)">
+                  {{ p.esActivo ? 'Desactivar' : 'Activar' }}
+                </vc-button>
+                <vc-button variant="danger" [disabled]="ocupado() === p.id" (click)="pedirEliminar(p)">Eliminar</vc-button>
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr class="vc-padm__vacio"><td colspan="6">No hay paquetes para mostrar.</td></tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>
+
+<vc-dialog [open]="editando() !== null" [title]="tituloFormulario()" (closed)="cerrar()">
+  <form class="vc-padm__form" (submit)="$event.preventDefault(); guardar()" novalidate>
+    <vc-field controlId="txtNombrePaquete" label="Nombre" [(value)]="nombre" [error]="errorNombre()" />
+    <div class="vc-padm__fila">
+      <vc-field controlId="txtSalasPaquete" label="Cantidad de salas" [(value)]="salas" [error]="errorSalas()" />
+      <vc-field controlId="txtPrecioPaquete" label="Precio (USD)" [(value)]="precio" [error]="errorPrecio()" />
+    </div>
+    @if (editando() !== 'nuevo') {
+      <p class="vc-padm__nota">Los cambios solo aplican a las compras nuevas. Las compras anteriores conservan su precio y sus salas.</p>
+    }
+    @if (errorFormulario()) {
+      <p class="vc-padm__error-form" role="alert">{{ errorFormulario() }}</p>
+    }
+    <div class="vc-padm__botones">
+      <vc-button variant="secondary" (click)="cerrar()">Cancelar</vc-button>
+      <vc-button id="btnGuardarPaquete" type="submit" [disabled]="guardando()">
+        {{ guardando() ? 'Guardando…' : 'Guardar' }}
+      </vc-button>
+    </div>
+  </form>
+</vc-dialog>
+
+<vc-dialog [open]="porDesactivar() !== null" title="Desactivar paquete" (closed)="cancelarDesactivar()">
+  @if (porDesactivar(); as d) {
+    <p>¿Desactivar «{{ d.paquete.nombre }}»? Dejará de aparecer en el catálogo para nuevas compras.</p>
+    @if (d.empresas > 0) {
+      <p class="vc-padm__advertencia" role="status">
+        ⚠ Este paquete lo {{ d.empresas === 1 ? 'compró 1 empresa' : 'compraron ' + d.empresas + ' empresas' }}.
+        Esas empresas conservan su saldo de salas.
+      </p>
+    } @else if (d.empresas === 0) {
+      <p class="vc-padm__nota">Ninguna empresa lo ha comprado todavía.</p>
+    } @else {
+      <p class="vc-padm__nota">Las empresas que ya lo compraron conservan su saldo de salas.</p>
+    }
+    @if (d.paquete.esRecomendado) {
+      <p class="vc-padm__nota">También dejará de ser el paquete recomendado.</p>
+    }
+    <div class="vc-padm__botones">
+      <vc-button variant="secondary" (click)="cancelarDesactivar()">Cancelar</vc-button>
+      <vc-button id="btnConfirmarDesactivar" variant="danger" (click)="confirmarDesactivar()">Desactivar</vc-button>
+    </div>
+  }
+</vc-dialog>
+
+<vc-dialog [open]="porEliminar() !== null" title="Eliminar paquete" (closed)="cancelarEliminar()">
+  @if (porEliminar(); as p) {
+    <p>¿Eliminar «{{ p.nombre }}»? Solo se puede eliminar si nunca se vendió; si ya tiene compras, desactívalo.</p>
+    <div class="vc-padm__botones">
+      <vc-button variant="secondary" (click)="cancelarEliminar()">Cancelar</vc-button>
+      <vc-button id="btnConfirmarEliminarPaquete" variant="danger" [disabled]="ocupado() === p.id" (click)="eliminar()">
+        {{ ocupado() === p.id ? 'Eliminando…' : 'Eliminar' }}
+      </vc-button>
+    </div>
+  }
+</vc-dialog>

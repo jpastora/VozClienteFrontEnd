@@ -7,15 +7,47 @@
   </div>
 }
 
-@if (puedeComprar()) {
-  <section class="vc-pkg__saldo" aria-label="Saldo">
-    <vc-metric-card label="Salas disponibles" value="—" />
-    <p class="vc-pkg__nota">El saldo se mostrará cuando el back-end lo exponga.</p>
+@if (esAdministrador() && !verSaldo()) {
+  <p class="vc-pkg__nota-admin" role="status">
+    Para consultar el saldo, las compras y el consumo de una empresa, elígela en «Empresa que atiendes».
+  </p>
+}
+
+@if (verSaldo()) {
+  <section class="vc-pkg__saldo" aria-labelledby="ttlSaldo">
+    @if (esAdministrador()) {
+      <p class="vc-pkg__nota-admin">Saldo de la empresa que elegiste en «Empresa que atiendes» (solo consulta).</p>
+    }
+    <h2 id="ttlSaldo" class="vc-pkg__oculto">Saldo de salas</h2>
+    @if (errorSaldo()) {
+      <div class="vc-pkg__msg vc-pkg__msg--error" role="alert">
+        {{ errorSaldo() }}
+        <vc-button variant="secondary" (click)="cargarSaldo()">Reintentar</vc-button>
+      </div>
+    } @else if (saldo(); as s) {
+      <div class="vc-pkg__metricas">
+        <vc-metric-card label="Disponibles para enlaces" [value]="s.disponibles" />
+        <vc-metric-card label="Saldo de salas" [value]="s.saldo" />
+        <vc-metric-card label="Enlaces vigentes sin usar" [value]="s.reservadas" />
+        <vc-metric-card label="Salas consumidas" [value]="s.consumidas" />
+      </div>
+      @if (s.disponibles === 0 && puedeComprar()) {
+        <p class="vc-pkg__aviso" role="status">
+          No tienes salas disponibles para generar enlaces nuevos. Compra un paquete para seguir entrevistando.
+        </p>
+      }
+    } @else {
+      <p class="vc-pkg__msg" role="status">Cargando saldo…</p>
+    }
   </section>
 }
 
+@if (esAdministrador()) {
+  <vc-paquetes-admin (cambio)="cargarPaquetes()" />
+}
+
 <section aria-labelledby="ttlCatalogo">
-  <h2 id="ttlCatalogo">Catálogo de paquetes</h2>
+  <h2 id="ttlCatalogo">{{ esAdministrador() ? 'Catálogo como lo ven los clientes' : 'Catálogo de paquetes' }}</h2>
   @if (cargandoPaquetes()) {
     <p class="vc-pkg__msg" role="status">Cargando paquetes…</p>
   } @else if (errorPaquetes()) {
@@ -35,7 +67,7 @@
             <strong>{{ p.cantidadSalas }}</strong>
             <span>salas de entrevista</span>
           </p>
-          <p class="vc-pkg__precio">{{ p.precio | currency: 'USD' : 'symbol' : '1.0-0' }}</p>
+          <p class="vc-pkg__precio">{{ p.precio | currency: 'USD' : 'symbol' : '1.0-2' }}</p>
           <p class="vc-pkg__unitario">{{ p.precioPorSala | currency: 'USD' : 'symbol' : '1.0-2' }} por sala</p>
 
           <ul class="vc-pkg__incluye">
@@ -57,9 +89,14 @@
   }
 </section>
 
-@if (puedeComprar()) {
+@if (verSaldo()) {
   <section aria-labelledby="ttlHistorial" class="vc-pkg__historial">
     <h2 id="ttlHistorial">Historial de compras</h2>
+    @if (avisoCompra(); as a) {
+      <p class="vc-pkg__msg" [class.vc-pkg__msg--error]="a.tipo === 'error'" [class.vc-pkg__msg--exito]="a.tipo === 'exito'" role="status">
+        {{ a.texto }}
+      </p>
+    }
     @if (cargandoCompras()) {
       <p class="vc-pkg__msg" role="status">Cargando historial…</p>
     } @else if (errorCompras()) {
@@ -70,7 +107,12 @@
     } @else {
       <table class="vc-table">
         <thead>
-          <tr><th>Fecha</th><th>Paquete</th><th>Salas</th><th>Monto</th><th>Estado</th><th>Referencia</th></tr>
+          <tr>
+            <th>Fecha</th><th>Paquete</th><th>Salas</th><th>Monto</th><th>Estado</th><th>Referencia</th>
+            @if (esAdministrador()) {
+              <th>Acciones</th>
+            }
+          </tr>
         </thead>
         <tbody>
           @for (c of historial(); track c.id) {
@@ -85,9 +127,46 @@
                 </vc-badge>
               </td>
               <td class="vc-pkg__ref">{{ c.referenciaPago || '—' }}</td>
+              @if (esAdministrador()) {
+                <td>
+                  @if (c.estadoPago === 'APROBADO') {
+                    <vc-button variant="danger" (click)="pedirAnular(c)">Anular</vc-button>
+                  }
+                </td>
+              }
             </tr>
           } @empty {
-            <tr class="vc-pkg__vacio"><td colspan="6">Aún no hay compras registradas.</td></tr>
+            <tr class="vc-pkg__vacio"><td [attr.colspan]="esAdministrador() ? 7 : 6">Aún no hay compras registradas.</td></tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+}
+
+@if (verSaldo()) {
+  <section aria-labelledby="ttlConsumo" class="vc-pkg__historial">
+    <h2 id="ttlConsumo">Historial de consumo</h2>
+    @if (errorConsumos()) {
+      <div class="vc-pkg__msg vc-pkg__msg--error" role="alert">
+        {{ errorConsumos() }}
+        <vc-button variant="secondary" (click)="cargarSaldo()">Reintentar</vc-button>
+      </div>
+    } @else {
+      <table class="vc-table">
+        <thead>
+          <tr><th>Fecha</th><th>Producto</th><th>Consumidor</th><th>Salas</th></tr>
+        </thead>
+        <tbody>
+          @for (c of consumos(); track c.salaId) {
+            <tr>
+              <td>{{ c.consumidaEn | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ c.producto }}</td>
+              <td>{{ c.nombreConsumidor || '—' }}</td>
+              <td>−1</td>
+            </tr>
+          } @empty {
+            <tr class="vc-pkg__vacio"><td colspan="4">Todavía no se ha consumido ninguna sala.</td></tr>
           }
         </tbody>
       </table>
@@ -102,16 +181,41 @@
         Vas a comprar <strong>{{ p.nombre }}</strong>: {{ p.cantidadSalas }} salas por
         <strong>{{ p.precio | number: '1.2-2' }}</strong>.
       </p>
-      <p class="vc-pkg__nota">Pago simulado: no se realiza ningún cobro real.</p>
+      <form class="vc-pkg__tarjeta" (submit)="$event.preventDefault(); confirmar()" novalidate>
+        <vc-field controlId="txtTitularTarjeta" label="Nombre del titular" [(value)]="titular" [error]="errorTitular()" />
+        <vc-field controlId="txtNumeroTarjeta" label="Número de tarjeta" [(value)]="numeroTarjeta" [error]="errorNumero()" />
+        <div class="vc-pkg__fila">
+          <vc-field controlId="txtVencimientoTarjeta" label="Vencimiento (MM/AA)" [(value)]="vencimiento" [error]="errorVencimiento()" />
+          <vc-field controlId="txtCvvTarjeta" label="CVV" type="password" [(value)]="cvv" [error]="errorCvv()" />
+        </div>
+        <button type="submit" hidden aria-hidden="true" tabindex="-1"></button>
+      </form>
       @if (errorCompra()) {
         <p class="vc-pkg__error" role="alert">{{ errorCompra() }}</p>
       }
       <div class="vc-pkg__botones">
         <vc-button variant="secondary" (click)="cancelar()">Cancelar</vc-button>
         <vc-button id="btnConfirmarCompra" [disabled]="comprando()" (click)="confirmar()">
-          {{ comprando() ? 'Procesando…' : 'Confirmar compra' }}
+          {{ comprando() ? 'Procesando pago…' : 'Pagar ' + (p.precio | currency: 'USD' : 'symbol' : '1.2-2') }}
         </vc-button>
       </div>
+    </div>
+  }
+</vc-dialog>
+<vc-dialog [open]="porAnular() !== null" title="Anular compra" (closed)="cancelarAnular()">
+  @if (porAnular(); as c) {
+    <p>
+      ¿Anular la compra de <strong>{{ c.salasAcreditadas }} salas</strong> por
+      <strong>{{ c.monto | number: '1.2-2' }}</strong> ({{ c.referenciaPago || '#' + c.id }})?
+    </p>
+    <p class="vc-pkg__nota">
+      Se quitan esas salas del saldo de la empresa. No se puede anular si la empresa ya usó o reservó esas salas.
+    </p>
+    <div class="vc-pkg__botones">
+      <vc-button variant="secondary" (click)="cancelarAnular()">Cancelar</vc-button>
+      <vc-button id="btnConfirmarAnular" variant="danger" [disabled]="anulando()" (click)="anular()">
+        {{ anulando() ? 'Anulando…' : 'Anular compra' }}
+      </vc-button>
     </div>
   }
 </vc-dialog>

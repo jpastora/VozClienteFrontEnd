@@ -8,6 +8,55 @@
     }
   </nav>
 
+  @if (esAdministrador()) {
+    <div class="vc-shell__empresa">
+      <label class="vc-shell__empresa-label" for="cmbEmpresaAtendida">Empresa que atiendes</label>
+      <div class="vc-shell__combo">
+        <input
+          id="cmbEmpresaAtendida"
+          class="vc-shell__empresa-select"
+          type="text"
+          role="combobox"
+          autocomplete="off"
+          aria-autocomplete="list"
+          aria-controls="lstEmpresasAtendidas"
+          placeholder="Buscar empresa…"
+          [attr.aria-expanded]="listaAbierta()"
+          [attr.aria-activedescendant]="listaAbierta() && opcionesEmpresa().length ? 'optEmpresa' + indiceActivo() : null"
+          [value]="valorCampo()"
+          (focus)="abrirLista($event)"
+          (click)="abrirLista($event)"
+          (input)="escribir($event)"
+          (keydown)="teclado($event)"
+          (blur)="cerrarLista()"
+        />
+        @if (listaAbierta()) {
+          <ul id="lstEmpresasAtendidas" class="vc-shell__opciones" role="listbox" aria-label="Empresas" (mousedown)="$event.preventDefault()">
+            @for (op of opcionesEmpresa(); track op.id; let i = $index) {
+              <li
+                [id]="'optEmpresa' + i"
+                role="option"
+                [attr.aria-selected]="op.id === empresaId()"
+                [class.is-activa]="i === indiceActivo()"
+                [class.is-elegida]="op.id === empresaId()"
+                (click)="seleccionarOpcion(op)"
+              >
+                {{ op.nombre }}
+              </li>
+            } @empty {
+              <li class="vc-shell__sin-resultados" role="presentation">Ninguna empresa coincide.</li>
+            }
+          </ul>
+        }
+      </div>
+      @if (errorEmpresas()) {
+        <button type="button" class="vc-shell__empresa-reintento" (click)="cargarEmpresas()">
+          No se pudo cargar. Reintentar
+        </button>
+      }
+    </div>
+  }
+
   @if (usuario(); as u) {
     <div class="vc-shell__usuario">
       <p class="vc-shell__nombre">{{ u.nombreCompleto }}</p>
@@ -17,5 +66,22 @@
   }
 </aside>
 <div class="vc-shell__content">
-  <main class="vc-shell__main"><router-outlet /></main>
+  <main class="vc-shell__main">
+    @if (requiereElegirEmpresa()) {
+      <section class="vc-shell__sinempresa" role="status">
+        <h1>Elige una empresa</h1>
+        <p>Este módulo trabaja sobre los datos de una empresa.</p>
+        <div class="vc-shell__eleccion">
+          <span>Elígela aquí:</span>
+          <vc-selector-empresa />
+        </div>
+        <p class="vc-shell__nota">
+          También puedes usar el selector «Empresa que atiendes» del menú lateral. Con «Todas las empresas» solo se
+          ven Panel global, Empresas, Usuarios y Paquetes.
+        </p>
+      </section>
+    } @else {
+      <router-outlet />
+    }
+  </main>
 </div>
